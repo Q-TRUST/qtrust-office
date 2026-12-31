@@ -1,25 +1,40 @@
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
-import { OPEN, DONE, DEPTS, SNAPSHOT_DATE } from './tasks.js';
+import { RoomEnvironment } from './RoomEnvironment.js';
+import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js';
+let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
+async function loadLive() {
+  const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw 0; const rows = await r.json(); if (!rows.length) throw 0;
+  return rows;
+}
+try {
+  const rows = await loadLive();
+  OPEN = rows.filter(x => x.kind === 'open').map(x => [x.dept, x.status, x.priority, x.client, x.title]);
+  DONE = {}; rows.filter(x => x.kind === 'done').forEach(x => DONE[x.dept] = x.n);
+  const d = new Date(rows.reduce((m, x) => x.synced_at > m ? x.synced_at : m, ''));
+  SNAP = d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); LIVE_SIG = JSON.stringify(rows.map(x => [x.kind, x.dept, x.status, x.title, x.n]));
+} catch (e) { }
+setInterval(async () => { if (!LIVE_SIG) return; try { const rows = await loadLive(); const sig = JSON.stringify(rows.map(x => [x.kind, x.dept, x.status, x.title, x.n])); if (sig !== LIVE_SIG) location.reload(); } catch (e) { } }, 300000);
 
 const SB_URL = 'https://yggtdcqgcvfkioxxqwja.supabase.co';
 const SB_KEY = 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m';
 const mobile = matchMedia('(max-width:759px)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const $ = id => document.getElementById(id);
-$('snap').textContent = 'آخر تحديث للمهام: ' + SNAPSHOT_DATE;
+$('snap').textContent = 'آخر تحديث للمهام: ' + SNAP;
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 2 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.75 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.92;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0eaef);
+scene.background = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#cfd9ee'); gr.addColorStop(0.6, '#f0eaef'); gr.addColorStop(1, '#e9dfe7'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 scene.fog = new THREE.Fog(0xf0eaef, 120, 260);
 const camera = new THREE.PerspectiveCamera(mobile ? 52 : 40, innerWidth / innerHeight, 0.5, 400);
 const HOME = { pos: new THREE.Vector3(0, 50, 54), tgt: new THREE.Vector3(0, 0, 2) };
@@ -31,7 +46,8 @@ controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = 1.38; controls.minDistance = 8; controls.maxDistance = 150;
 controls.screenSpacePanning = false;
 
-scene.add(new THREE.HemisphereLight(0xfff4ee, 0xb9a9b6, 0.9));
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xfff4ee, 0xb9a9b6, 0.6));
 const sun = new THREE.DirectionalLight(0xfff1e0, 2.1);
 sun.position.set(-30, 60, 40); sun.castShadow = true;
 sun.shadow.mapSize.set(mobile ? 1024 : 2560, mobile ? 1024 : 2560);
@@ -42,7 +58,7 @@ const fill = new THREE.DirectionalLight(0xd8e0ff, 0.45); fill.position.set(40, 3
 
 // ---------- helpers ----------
 const matCache = {};
-function M(c, o = {}) { const k = c + JSON.stringify(o); return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.02, ...o })); }
+function M(c, o = {}) { const k = c + JSON.stringify(o); return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.03, envMapIntensity: 0.25, ...o })); }
 function box(w, h, d, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent && parent.add(m); return m; }
 function cyl(rt, rb, h, mat, x, y, z, parent, seg = 14) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent && parent.add(m); return m; }
 function textTex(lines, w, h, bg, opts = {}) {
@@ -66,6 +82,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(82, 46), new THREE.MeshStan
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 // hall runner
 const runner = new THREE.Mesh(new THREE.PlaneGeometry(76, 5), M(0x6C4B63, { roughness: 1 })); runner.rotation.x = -Math.PI / 2; runner.position.y = 0.02; runner.receiveShadow = true; scene.add(runner);
+const decal = new THREE.Mesh(new THREE.PlaneGeometry(16, 3), new THREE.MeshBasicMaterial({ map: textTex([{ t: 'Q-TRUST', font: 'bold 150px sans-serif', color: '#f3e9f0', y: 90 }], 800, 150, null), transparent: true, opacity: 0.9 })); decal.rotation.x = -Math.PI / 2; decal.position.set(0, 0.06, 0); scene.add(decal);
 box(82, 3.2, 0.5, M(0xf3eef2), 0, 1.6, -23.2, scene); // outer back wall
 box(0.5, 3.2, 46, M(0xf3eef2), -41.2, 1.6, 0, scene); box(0.5, 3.2, 46, M(0xf3eef2), 41.2, 1.6, 0, scene);
 box(82, 0.25, 0.6, PLUM, 0, 0.12, 23.1, scene);
@@ -186,7 +203,8 @@ function bubble(c, txt, col) {
 
 // ---------- build rooms ----------
 const roomObj = {}; const pickables = [];
-function wall(g, w, h, d, x, y, z, col = 0xf3eef2) { box(w, h, d, M(col), x, y, z, g); }
+let WC = 0xf3eef2;
+function wall(g, w, h, d, x, y, z, col = WC) { box(w, h, d, M(col), x, y, z, g); }
 function labelSprite(room, st) {
   const W = 640, H = 200; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const col = '#' + SCOL[st].toString(16).padStart(6, '0');
@@ -197,12 +215,14 @@ function labelSprite(room, st) {
   let sub; if (room.k === 'dept') { const o = stat[room.id]; sub = (o.working + o.waiting + o.pending) + ' مفتوحة · ' + SAR[st]; } else sub = room.k === 'reception' ? 'الاستقبال والسكرتارية' : room.k === 'meeting' ? 'اجتماعات' : 'استراحة';
   x.direction = 'ltr'; x.fillText(sub, 118, 132);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(8.6, 2.7, 1); s.renderOrder = 5; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(mobile ? 11 : 8.6, mobile ? 3.4 : 2.7, 1); s.renderOrder = 5; return s;
 }
 ROOMS.forEach(R => {
   const w = R.x1 - R.x0, d = R.z1 - R.z0, cx = (R.x0 + R.x1) / 2; const isA = R.z0 < 0;
+  R.acc = R.shirt === 0x352731 ? 0x6C4B63 : (R.shirt || ({ 'Meeting Room': 0x6C4B63, 'Buffet': 0xc9885a }[R.id] || 0x6C4B63));
+  WC = new THREE.Color(R.acc).lerp(new THREE.Color(0xffffff), 0.62).getHex();
   const g = new THREE.Group(); g.position.set(cx, 0, R.z0); scene.add(g); R.g = g; R.cx = cx; R.w = w; R.d = d;
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, d - 0.1), M(R.c, { roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.03, d / 2); fl.receiveShadow = true; g.add(fl); fl.userData.room = R; pickables.push(fl);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, d - 0.1), M(new THREE.Color(R.c).lerp(new THREE.Color(R.acc), 0.32).getHex(), { roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.03, d / 2); fl.receiveShadow = true; g.add(fl); fl.userData.room = R; pickables.push(fl);
   const st = R.k === 'dept' ? stateOf(R.id) : 'done'; R.st = st;
   // status strip on floor edge
   const strip = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, 0.35), new THREE.MeshBasicMaterial({ color: R.k === 'dept' ? SCOL[st] : 0xc9bcc6 })); strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.05, d - 0.2); g.add(strip);
@@ -212,6 +232,7 @@ ROOMS.forEach(R => {
   if (isA) wall(g, w, hBack, 0.3, 0, hBack / 2, 0.15, 0xf3eef2); else { wall(g, w / 2 + door - 1.1, hBack, 0.3, -w / 2 + (w / 2 + door - 1.1) / 2, hBack / 2, 0.15); wall(g, w - (w / 2 + door + 1.1), hBack, 0.3, w / 2 - (w - (w / 2 + door + 1.1)) / 2, hBack / 2, 0.15); }
   wall(g, 0.3, isA ? 3.0 : 2.2, d, -w / 2 + 0.15, (isA ? 3.0 : 2.4) / 2, d / 2); wall(g, 0.3, isA ? 3.0 : 2.2, d, w / 2 - 0.15, (isA ? 3.0 : 2.4) / 2, d / 2);
   box(w, 0.07, 0.07, PLUM, 0, 0.9, 0.31, g); // trim
+  box(w - 0.7, 0.75, 0.05, M(R.acc, { emissive: R.acc, emissiveIntensity: 0.3 }), 0, hBack - 0.55, 0.34, g); box(0.18, hBack, 0.34, M(R.acc), -w / 2 + 0.15, hBack / 2, 0.15, g); box(0.18, hBack, 0.34, M(R.acc), w / 2 - 0.15, hBack / 2, 0.15, g);
   // front low glass (row A hall side, with door gap)
   if (isA) { const lw = (w / 2 + door - 1.1); const rw = w - (w / 2 + door + 1.1); const fz = d - 0.1; box(lw, 0.9, 0.06, GLASS, -w / 2 + lw / 2, 0.45, fz, g); box(rw, 0.9, 0.06, GLASS, w / 2 - rw / 2, 0.45, fz, g); }
   if (R.k === 'dept' && !R.chairman) rug(g, 0, d * 0.5, w * 0.72, d * 0.62, new THREE.Color(R.shirt).lerp(new THREE.Color(0xffffff), 0.7).getHex());
@@ -227,7 +248,7 @@ ROOMS.forEach(R => {
     const mgr = addChar(R.shirt, DEPTS.indexOf(R.id) + 2, suit); mgr.room = R; mgr.home = fz(lx, lz); mgr.seat = fz(lx, lz); mgr.isMgr = true;
     mgr.root.position.copy(mgr.home); mgr.root.rotation.y = 0; return mgr;
   };
-  const station = (lx, lz, col, mgrChair = true) => { desk(g, lx, lz + 1.05); monitor(g, lx, 0.83, lz + 1.3, col); chair(g, lx, lz + 0.35, 0); };
+  const station = (lx, lz, col, mgrChair = true) => { desk(g, lx, lz + 1.05); monitor(g, lx, 0.83, lz + 1.3, col); chair(g, lx, lz + 0.35, 0, R.acc); };
   if (R.k === 'dept') {
     const accent = R.shirt;
     if (R.chairman) {
@@ -286,6 +307,38 @@ ROOMS.forEach(R => {
 });
 // Freelance extra (bean bags)
 (() => { const R = ROOMS.find(r => r.id === 'Freelance'); });
+
+
+// ---------- outdoors + decor + motion ----------
+const city = new THREE.Group(); scene.add(city);
+for (let i = 0; i < 26; i++) { const bw = 3 + Math.random() * 4, bh = 8 + Math.random() * 26; const b = box(bw, bh, bw, M(new THREE.Color().setHSL(0.72 + Math.random() * 0.05, 0.12, 0.72 + Math.random() * 0.1).getHex()), -62 + i * 4.8, bh / 2 - 1, -40 - Math.random() * 14, city); b.castShadow = false; }
+for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 33 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xdfe7dc, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.08; ground.receiveShadow = true; scene.add(ground);
+const clouds = []; for (let i = 0; i < 7; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + Math.random() * 2, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); p.position.set(k * 3 - 4, Math.random(), Math.random() * 2); c.add(p); } c.position.set(-90 + i * 30, 48 + Math.random() * 10, -30 - Math.random() * 40); scene.add(c); clouds.push(c); }
+const clockHands = [];
+function wallClock(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); cyl(0.5, 0.5, 0.06, WHITE, 0, 0, 0, g, 24).rotation.x = Math.PI / 2; const h1 = box(0.05, 0.32, 0.03, DARK, 0, 0.14, 0.05, g), h2 = box(0.03, 0.22, 0.03, PLUM, 0, 0.1, 0.07, g); h1.geometry.translate(0, 0.14, 0); h1.position.y = 0; h2.geometry.translate(0, 0.1, 0); h2.position.y = 0; clockHands.push(h1, h2); parent.add(g); }
+function frame(parent, x, y, z, w, h, col) { box(w + 0.12, h + 0.12, 0.05, DARK, x, y, z, parent); box(w, h, 0.06, M(col), x, y, z + 0.01, parent); box(w * 0.5, h * 0.35, 0.07, M(0xf3eef2), x + w * 0.1, y - h * 0.1, z + 0.02, parent); }
+ROOMS.forEach(R => { const g = R.g; if (R.k === 'dept') { wallClock(g, -R.w / 2 + 1.6, (R.z0 < 0 ? 2.2 : 1.8), 0.4); frame(g, R.w / 2 - 2.2, R.z0 < 0 ? 2.0 : 1.7, 0.36, 1.2, 0.8, R.acc); } });
+// pulsing ring under managers waiting for a decision
+const rings = [];
+ROOMS.forEach(R => { if (R.mgr && R.mgr.st === 'waiting') { const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.75, 32), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.copy(R.mgr.root.position); r.position.y = 0.07; scene.add(r); rings.push(r); } });
+
+// ---------- sound (opt-in) ----------
+let AC = null, soundOn = false, nextClick = 0;
+function startAudio() {
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  AC.noise = buf;
+  const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; const gn = AC.createGain(); gn.gain.value = 0.05; src.connect(lp); lp.connect(gn); gn.connect(AC.destination); src.start(); AC.amb = gn;
+}
+function click(vol = 0.06) { const s = AC.createBufferSource(); s.buffer = AC.noise; const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0005, AC.currentTime + 0.04); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(0, Math.random(), 0.05); }
+function phone() { [0, 0.25, 0.5, 0.75].forEach(t => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = t % 0.5 ? 1250 : 1000; g.gain.setValueAtTime(0.03, AC.currentTime + t); g.gain.linearRampToValueAtTime(0, AC.currentTime + t + 0.2); o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + 0.22); }); }
+$('snd').onclick = () => { if (!AC) startAudio(); soundOn = !soundOn; AC.amb.gain.value = soundOn ? 0.05 : 0; if (AC.state === 'suspended') AC.resume(); $('snd').textContent = soundOn ? '🔊' : '🔇'; };
+function audioTick(now) { if (!soundOn) return; if (now > nextClick) { nextClick = now + 0.08 + Math.random() * 0.25; const near = camera.position.distanceTo(controls.target); click(Math.min(0.09, 0.02 + 0.6 / near)); } if (Math.random() < 0.0008) phone(); }
+
+// ---------- quick room chips ----------
+const chipBox = $('chips');
+ROOMS.forEach(R => { const b = document.createElement('button'); const st = R.k === 'dept' ? R.st : null; b.innerHTML = (st ? '<i style="background:#' + SCOL[st].toString(16).padStart(6, '0') + '"></i>' : '') + R.id; b.onclick = () => openRoom(R); chipBox.appendChild(b); });
 
 // ---------- hall life ----------
 const hallSpots = [[-34, 0], [-18, -1.5], [-4, 1.5], [8, 0], [22, -1], [36, 1]].map(([x, z]) => new THREE.Vector3(x, 0, z));
@@ -417,6 +470,10 @@ function loop() {
   controls.update();
   chars.forEach(c => stepChar(c, dt));
   leds.forEach(l => l.m.visible = Math.sin(now * 3 + l.ph) > -0.3);
+  clouds.forEach(c => { c.position.x += dt * 0.8; if (c.position.x > 120) c.position.x = -120; });
+  clockHands.forEach((h, i) => h.rotation.z = -now * (i ? 0.01 : 0.12));
+  rings.forEach(r => { const k = (now % 1.4) / 1.4; r.scale.setScalar(1 + k * 0.8); r.material.opacity = 0.8 * (1 - k); });
+  audioTick(now);
   renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 window.__ready = true; loop();
