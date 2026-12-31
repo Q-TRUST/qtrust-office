@@ -36,14 +36,14 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#cfd9ee'); gr.addColorStop(0.6, '#f0eaef'); gr.addColorStop(1, '#e9dfe7'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 scene.fog = new THREE.Fog(0xf0eaef, 120, 260);
-const camera = new THREE.PerspectiveCamera(mobile ? 52 : 40, innerWidth / innerHeight, 0.5, 400);
+const camera = new THREE.PerspectiveCamera(mobile ? 55 : 40, innerWidth / innerHeight, 0.5, 400);
 const HOME = { pos: new THREE.Vector3(0, 50, 54), tgt: new THREE.Vector3(0, 0, 2) };
-if (mobile) HOME.pos.set(0, 92, 78);
+if (mobile) HOME.pos.set(0, 128, 98);
 camera.position.copy(HOME.pos);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(HOME.tgt);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.maxPolarAngle = 1.38; controls.minDistance = 8; controls.maxDistance = 150;
+controls.maxPolarAngle = 1.38; controls.minDistance = 8; controls.maxDistance = 230;
 controls.screenSpacePanning = false;
 
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -311,7 +311,7 @@ ROOMS.forEach(R => {
 
 // ---------- outdoors + decor + motion ----------
 const city = new THREE.Group(); scene.add(city);
-for (let i = 0; i < 26; i++) { const bw = 3 + Math.random() * 4, bh = 8 + Math.random() * 26; const b = box(bw, bh, bw, M(new THREE.Color().setHSL(0.72 + Math.random() * 0.05, 0.12, 0.72 + Math.random() * 0.1).getHex()), -62 + i * 4.8, bh / 2 - 1, -40 - Math.random() * 14, city); b.castShadow = false; }
+for (let i = 0; i < 26; i++) { const bw = 3 + Math.random() * 4, bh = 5 + Math.random() * 12; const b = box(bw, bh, bw, M(new THREE.Color().setHSL(0.72 + Math.random() * 0.05, 0.12, 0.72 + Math.random() * 0.1).getHex()), -62 + i * 4.8, bh / 2 - 1, -56 - Math.random() * 12, city); b.castShadow = false; }
 for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 33 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xdfe7dc, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.08; ground.receiveShadow = true; scene.add(ground);
 const clouds = []; for (let i = 0; i < 7; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + Math.random() * 2, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); p.position.set(k * 3 - 4, Math.random(), Math.random() * 2); c.add(p); } c.position.set(-90 + i * 30, 48 + Math.random() * 10, -30 - Math.random() * 40); scene.add(c); clouds.push(c); }
