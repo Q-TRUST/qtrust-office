@@ -5,14 +5,17 @@ import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js';
 let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
 async function loadLive() {
   const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw 0; const rows = await r.json(); if (!rows.length) throw 0;
+  if (!r.ok) throw 0; let rows = await r.json(); if (!rows.length) throw 0; const mx = rows.reduce((m, x) => x.synced_at > m ? x.synced_at : m, ''); rows = rows.filter(x => x.synced_at === mx);
   return rows;
 }
+const SBH = { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' };
+let EVENTS = [{ event_date: '2027-01-12', title: 'خطة لينكد إن الجديدة', dept: 'Marketing', note: '' }, { event_date: '2027-03-18', title: 'رفع شورتات يوتيوب', dept: 'Marketing', note: '' }];
+try { const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_events?select=event_date,title,dept,note&order=event_date.asc', { headers: SBH, signal: AbortSignal.timeout(5000) }); if (r.ok) { const e = await r.json(); if (e.length) EVENTS = e; } } catch (e) { }
 try {
   const rows = await loadLive();
   OPEN = rows.filter(x => x.kind === 'open').map(x => [x.dept, x.status, x.priority, x.client, x.title]);
   DONE = {}; rows.filter(x => x.kind === 'done').forEach(x => DONE[x.dept] = x.n);
-  const d = new Date(rows.reduce((m, x) => x.synced_at > m ? x.synced_at : m, ''));
+  const d = new Date(rows[0].synced_at);
   SNAP = d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); LIVE_SIG = JSON.stringify(rows.map(x => [x.kind, x.dept, x.status, x.title, x.n]));
 } catch (e) { }
 setInterval(async () => { if (!LIVE_SIG) return; try { const rows = await loadLive(); const sig = JSON.stringify(rows.map(x => [x.kind, x.dept, x.status, x.title, x.n])); if (sig !== LIVE_SIG) location.reload(); } catch (e) { } }, 300000);
@@ -175,6 +178,8 @@ function makeChar(shirt, seed = 0, suit = false) {
   const hm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), skin); hm.castShadow = true; head.add(hm);
   const hr = new THREE.Mesh(new THREE.SphereGeometry(0.215, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), hair); hr.rotation.x = -0.35; hr.position.y = 0.02; head.add(hr);
   const eyeM = M(0x222222); [-0.07, 0.07].forEach(ex => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), eyeM); e.position.set(ex, 0.03, 0.18); head.add(e); });
+  if (seed % 3 === 0) { const gm = M(0x222222); [-0.075, 0.075].forEach(ex => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 12), gm); t.position.set(ex, 0.04, 0.19); head.add(t); }); }
+  if (seed % 4 === 1) { const lh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.45, 0.14), hair); lh.position.set(0, -0.12, -0.12); head.add(lh); }
   function limb(x, y, len, mat, r) { const p = new THREE.Group(); p.position.set(x, y, 0); const m = cyl(r, r * 0.9, len, mat, 0, -len / 2, 0, p, 8); body.add(p); const k = new THREE.Group(); k.position.y = -len; p.add(k); const m2 = cyl(r * 0.9, r * 0.8, len, mat === pants ? pants : skin, 0, -len / 2, 0, k, 8); return { p, k }; }
   const legL = limb(-0.11, 0.9, 0.45, pants, 0.09), legR = limb(0.11, 0.9, 0.45, pants, 0.09);
   const armL = limb(-0.31, 1.5, 0.3, sh, 0.065), armR = limb(0.31, 1.5, 0.3, sh, 0.065);
@@ -210,9 +215,9 @@ function labelSprite(room, st) {
   const col = '#' + SCOL[st].toString(16).padStart(6, '0');
   x.fillStyle = '#352731ee'; const r = 34; x.beginPath(); x.roundRect(10, 10, W - 20, H - 20, r); x.fill();
   x.fillStyle = col; x.beginPath(); x.arc(70, 100, 24, 0, 7); x.fill();
-  x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = (room.id.length > 14 ? 'bold 44px' : 'bold 58px') + ' sans-serif'; x.fillText(room.id, 118, 74);
+  x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; let fs = 58; x.font = 'bold ' + fs + 'px sans-serif'; while (x.measureText(room.id).width > 470 && fs > 26) { fs -= 2; x.font = 'bold ' + fs + 'px sans-serif'; } x.fillText(room.id, 118, 74);
   x.font = '40px "Segoe UI",Tahoma,sans-serif'; x.fillStyle = '#e8dce4'; x.direction = 'rtl'; x.textAlign = 'left';
-  let sub; if (room.k === 'dept') { const o = stat[room.id]; sub = (o.working + o.waiting + o.pending) + ' مفتوحة · ' + SAR[st]; } else sub = room.k === 'reception' ? 'الاستقبال والسكرتارية' : room.k === 'meeting' ? 'اجتماعات' : 'استراحة';
+  let sub; if (room.k === 'dept') { const o = stat[room.id]; sub = (o.working + o.waiting + o.pending) + ' مفتوحة · ' + SAR[st]; } else if (room.k === 'client') { const o = room.cs; sub = (o.working + o.waiting + o.pending) + ' مفتوحة · ' + SAR[st]; } else sub = room.k === 'reception' ? 'الاستقبال والسكرتارية' : room.k === 'meeting' ? 'اجتماعات' : 'استراحة';
   x.direction = 'ltr'; x.fillText(sub, 118, 132);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(mobile ? 11 : 8.6, mobile ? 3.4 : 2.7, 1); s.renderOrder = 5; return s;
@@ -248,7 +253,7 @@ ROOMS.forEach(R => {
     const mgr = addChar(R.shirt, DEPTS.indexOf(R.id) + 2, suit); mgr.room = R; mgr.home = fz(lx, lz); mgr.seat = fz(lx, lz); mgr.isMgr = true;
     mgr.root.position.copy(mgr.home); mgr.root.rotation.y = 0; return mgr;
   };
-  const station = (lx, lz, col, mgrChair = true) => { desk(g, lx, lz + 1.05); monitor(g, lx, 0.83, lz + 1.3, col); chair(g, lx, lz + 0.35, 0, R.acc); };
+  const station = (lx, lz, col, mgrChair = true) => { desk(g, lx, lz + 1.05); monitor(g, lx, 0.83, lz + 1.3, col); chair(g, lx, lz + 0.35, 0, R.acc); cyl(0.05, 0.045, 0.1, M(0xffffff), lx + 0.7, 0.86, lz + 1.1, g, 8); box(0.3, 0.03, 0.22, M(0xf4efe0), lx - 0.7, 0.84, lz + 1.15, g); };
   if (R.k === 'dept') {
     const accent = R.shirt;
     if (R.chairman) {
@@ -309,10 +314,37 @@ ROOMS.forEach(R => {
 (() => { const R = ROOMS.find(r => r.id === 'Freelance'); });
 
 
+
+// ---------- client wing ----------
+const CLIENTS = [['El Reyada', 'El Reyada Food & Sweets'], ['Al Kayan', 'Al Kayan Developments'], ['La Vista', 'La Vista Developments'], ['STC', 'STC'], ['Commatecs', 'Commatecs'], ['Strencon', 'Strencon for General Contracting'], ['Generation', 'Generation Chemicals Egypt'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment'], ['Sweety Land', 'Sweety Land'], ['FYR', 'FYR Jewelry'], ['Al Fahd', 'Al Fahd Car Rental'], ['Carbokene', 'Carbokene'], ['Golden Date', 'Golden Date'], ['Dania', 'Dania Contracting (KSA)'], ['Shamina', 'Shamina Group'], ['Saf', 'Saf Company'],
+  ['Facebook', 'Facebook'], ['LinkedIn', 'LinkedIn'], ['YouTube', 'YouTube'], ['Instagram', 'Instagram'], ['Google Business Profile', 'Google Business Profile'], ['q-trust.tech', 'q-trust.tech (Website)'], ['Odoo Partner Page', 'Odoo Partner Page'], ['Q-Trust Modules', 'Q-Trust Modules']];
+function cstat(key) { const o = { working: 0, waiting: 0, pending: 0, list: [] }; OPEN.forEach(([d, st, p, c, t]) => { if (c === key) { if (st === 'working') o.working++; else if (st === 'waiting') o.waiting++; else o.pending++; o.list.push({ s: st, p, c: d, t }); } }); return o; }
+box(86, 1, 38, M(0x2f2630), 0, -0.55, 45, scene);
+const wfl = new THREE.Mesh(new THREE.PlaneGeometry(82, 36), M(0xe8e0e6, { roughness: 0.95 })); wfl.rotation.x = -Math.PI / 2; wfl.position.set(0, 0.01, 45); wfl.receiveShadow = true; scene.add(wfl);
+[['CLIENTS · العملاء', 28.5, 0], ['CHANNELS · القنوات', 28.5, 0]].slice(0, 1).forEach(([t, z]) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), new THREE.MeshBasicMaterial({ map: textTex([{ t, font: 'bold 90px sans-serif', color: '#6C4B63', y: 70 }], 1000, 110, null), transparent: true })); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.06, z); scene.add(d); });
+const CROOMS = [];
+CLIENTS.forEach(([key, label], i) => {
+  const col = i % 8, row = Math.floor(i / 8), W = 10, D = 9; const x0 = -40 + col * W, z0 = 31 + row * 10;
+  const cs = cstat(key); const st = cs.waiting ? 'waiting' : cs.working ? 'working' : cs.pending ? 'pending' : 'done';
+  const acc = new THREE.Color().setHSL((i * 0.137 + 0.05) % 1, 0.5, 0.5).getHex();
+  const R = { id: label, key, k: 'client', x0, x1: x0 + W, z0, z1: z0 + D, cx: x0 + W / 2, w: W, d: D, cs, st, acc, ch: i >= 16 };
+  const g = new THREE.Group(); g.position.set(R.cx, 0, z0); scene.add(g); R.g = g;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.3), M(new THREE.Color(acc).lerp(new THREE.Color(0xffffff), 0.7).getHex(), { roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.04, D / 2); fl.receiveShadow = true; g.add(fl); fl.userData.room = R; pickables.push(fl);
+  const wc = new THREE.Color(acc).lerp(new THREE.Color(0xffffff), 0.6).getHex();
+  box(W, 2.2, 0.25, M(wc), 0, 1.1, 0.12, g); box(0.25, 1.3, D, M(wc), -W / 2 + 0.12, 0.65, D / 2, g); box(0.25, 1.3, D, M(wc), W / 2 - 0.12, 0.65, D / 2, g);
+  box(W - 0.8, 0.5, 0.05, M(acc, { emissive: acc, emissiveIntensity: 0.3 }), 0, 1.7, 0.27, g);
+  box(W - 0.3, 0.05, 0.35, M(SCOL[st]), 0, 0.06, D - 0.2, g);
+  desk(g, -1.6, 3.2, 1.8); monitor(g, -1.6, 0.83, 3.45, acc); chair(g, -1.6, 2.3, 0, acc); plant(g, 3.8, 1.3, 0.9);
+  cs.list.slice(0, 8).forEach((t, k) => box(0.34, 0.04, 0.24, M(SCOL[t.s === 'working' ? 'working' : t.s === 'waiting' ? 'waiting' : 'pending']), -0.5 + (k % 2) * 0.1, 0.86 + k * 0.05, 3.1, g));
+  if (st !== 'done') { const c = addChar(acc, i + 40, false); c.static = true; c.root.position.set(R.cx - 1.6, 0, z0 + 2.3); if (st === 'working') c.mode = 'type'; else if (st === 'pending') c.mode = 'sit'; else { c.mode = 'wave'; c.root.position.x += 1.4; bubble(c, '!', '#f59e0b'); } R.mgr = c; }
+  R.label = labelSprite(R, st); R.label.scale.set(mobile ? 9.4 : 7.6, mobile ? 2.9 : 2.4, 1); R.label.position.set(R.cx, 3.7, z0 + 1); scene.add(R.label); R.label.userData.room = R; pickables.push(R.label);
+  CROOMS.push(R);
+});
+
 // ---------- outdoors + decor + motion ----------
 const city = new THREE.Group(); scene.add(city);
 for (let i = 0; i < 26; i++) { const bw = 3 + Math.random() * 4, bh = 5 + Math.random() * 12; const b = box(bw, bh, bw, M(new THREE.Color().setHSL(0.72 + Math.random() * 0.05, 0.12, 0.72 + Math.random() * 0.1).getHex()), -62 + i * 4.8, bh / 2 - 1, -56 - Math.random() * 12, city); b.castShadow = false; }
-for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 33 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
+for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 68 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xdfe7dc, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.08; ground.receiveShadow = true; scene.add(ground);
 const clouds = []; for (let i = 0; i < 7; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + Math.random() * 2, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); p.position.set(k * 3 - 4, Math.random(), Math.random() * 2); c.add(p); } c.position.set(-90 + i * 30, 48 + Math.random() * 10, -30 - Math.random() * 40); scene.add(c); clouds.push(c); }
 const clockHands = [];
@@ -334,10 +366,19 @@ function startAudio() {
 function click(vol = 0.06) { const s = AC.createBufferSource(); s.buffer = AC.noise; const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0005, AC.currentTime + 0.04); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(0, Math.random(), 0.05); }
 function phone() { [0, 0.25, 0.5, 0.75].forEach(t => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = t % 0.5 ? 1250 : 1000; g.gain.setValueAtTime(0.03, AC.currentTime + t); g.gain.linearRampToValueAtTime(0, AC.currentTime + t + 0.2); o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + 0.22); }); }
 $('snd').onclick = () => { if (!AC) startAudio(); soundOn = !soundOn; AC.amb.gain.value = soundOn ? 0.05 : 0; if (AC.state === 'suspended') AC.resume(); $('snd').textContent = soundOn ? '🔊' : '🔇'; };
-function audioTick(now) { if (!soundOn) return; if (now > nextClick) { nextClick = now + 0.08 + Math.random() * 0.25; const near = camera.position.distanceTo(controls.target); click(Math.min(0.09, 0.02 + 0.6 / near)); } if (Math.random() < 0.0008) phone(); }
+let nextStep = 0, nextGurgle = 5;
+function thump(v) { const s = AC.createBufferSource(); s.buffer = AC.noise; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = AC.createGain(); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0005, AC.currentTime + 0.12); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(0, Math.random(), 0.15); }
+function gurgle() { const s = AC.createBufferSource(); s.buffer = AC.noise; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 4; const g = AC.createGain(); g.gain.setValueAtTime(0.0, AC.currentTime); g.gain.linearRampToValueAtTime(0.05, AC.currentTime + 0.4); g.gain.linearRampToValueAtTime(0, AC.currentTime + 1.4); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(0, 0, 1.5); }
+function audioTick(now) { if (!soundOn) return;
+  const T = controls.target; if (now > nextStep && chars.some(c => c.mode === 'walk' && c.root.position.distanceTo(T) < 26)) { nextStep = now + 0.46; thump(0.05); }
+  if (now > nextGurgle && Math.hypot(T.x - 21, T.z - 14) < 20) { nextGurgle = now + 7 + Math.random() * 5; gurgle(); } if (now > nextClick) { nextClick = now + 0.08 + Math.random() * 0.25; const near = camera.position.distanceTo(controls.target); click(Math.min(0.09, 0.02 + 0.6 / near)); } if (Math.random() < 0.0008) phone(); }
 
 // ---------- quick room chips ----------
 const chipBox = $('chips');
+function addChip(txt, fn) { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; b.style.background = '#6C4B63'; b.style.color = '#fff'; chipBox.appendChild(b); }
+addChip('العملاء', () => { closePanel(); $('home').style.display = 'block'; flyTo(new THREE.Vector3(0, mobile ? 110 : 62, mobile ? 100 : 74), new THREE.Vector3(0, 0, 40)); });
+addChip('القنوات', () => { closePanel(); $('home').style.display = 'block'; flyTo(new THREE.Vector3(0, mobile ? 80 : 40, mobile ? 90 : 78), new THREE.Vector3(0, 0, 55)); });
+addChip('المواعيد', () => openRoom(ROOMS.find(r => r.k === 'meeting')));
 ROOMS.forEach(R => { const b = document.createElement('button'); const st = R.k === 'dept' ? R.st : null; b.innerHTML = (st ? '<i style="background:#' + SCOL[st].toString(16).padStart(6, '0') + '"></i>' : '') + R.id; b.onclick = () => openRoom(R); chipBox.appendChild(b); });
 
 // ---------- hall life ----------
@@ -398,6 +439,7 @@ function stepChar(c, dt) {
         else { const p = c.root.position; const dx = t.x - p.x, dz = t.z - p.z, dist = Math.hypot(dx, dz); if (dist < 0.25) c.pi++; else { p.x += dx / dist * 1.5 * dt; p.z += dz / dist * 1.5 * dt; c.root.rotation.y = Math.atan2(dx, dz); } } }
     }
   }
+  if (c.waveUntil && performance.now() / 1000 > c.waveUntil) { c.mode = c.prevMode || 'type'; c.waveUntil = 0; }
   if (c.bubble) { c.bubble.position.y = 2.5 + Math.sin(c.t * 4) * 0.08; }
   pose(c, dt);
 }
@@ -421,18 +463,20 @@ renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType ===
 let current = null; // {type:'dept'|'company'|'info', id}
 function openRoom(R) {
   const mid = new THREE.Vector3(R.cx, 0, R.z0 + R.d * 0.55);
-  flyTo(new THREE.Vector3(R.cx, mobile ? 28 : 24, mid.z + (mobile ? 24 : 20)), mid);
+  const sh = mobile ? 7 : 0; mid.z += sh; flyTo(new THREE.Vector3(R.cx, mobile ? 28 : 24, mid.z + (mobile ? 24 : 20)), mid);
   $('home').style.display = 'block';
+  const isClient = R.k === 'client', isMeet = R.k === 'meeting';
   let target = R.id; if (R.k === 'reception') target = 'Secretary';
-  const isDept = R.k === 'dept' || R.k === 'reception';
+  const isDept = R.k === 'dept' || R.k === 'reception' || isClient;
   $('pT').textContent = R.k === 'reception' ? 'Reception · Secretary' : R.id;
-  const o = stat[target] || { working: 0, waiting: 0, pending: 0, done: 0, list: [] };
-  const st = isDept ? stateOf(target) : 'done';
-  const chip = $('pS'); chip.textContent = isDept ? SAR[st] : (R.k === 'meeting' ? 'غرفة الاجتماعات' : 'البوفيه'); chip.style.background = '#' + SCOL[isDept ? st : 'pending'].toString(16).padStart(6, '0');
-  $('pC').innerHTML = isDept ? `<div><b>${o.waiting}</b>مستني قرارك</div><div><b>${o.working}</b>شغال</div><div><b>${o.pending}</b>لسه</div><div><b>${o.done}</b>خلصت</div>` : '';
-  $('pL').innerHTML = o.list.map(t => `<li>${t.c ? '<em>' + t.c + '</em> · ' : ''}${t.t}</li>`).join('') || (isDept ? '<li>مفيش مهام مفتوحة دلوقتي ✔</li>' : '');
+  const o = isClient ? R.cs : (stat[target] || { working: 0, waiting: 0, pending: 0, done: 0, list: [] });
+  const st = isClient ? R.st : isDept ? stateOf(target) : 'done';
+  const chip = $('pS'); chip.textContent = isDept ? SAR[st] : (isMeet ? 'المواعيد القادمة' : 'البوفيه'); chip.style.background = '#' + SCOL[isDept ? st : 'pending'].toString(16).padStart(6, '0');
+  $('pC').innerHTML = isDept ? `<div><b>${o.waiting}</b>مستني قرارك</div><div><b>${o.working}</b>شغال</div><div><b>${o.pending}</b>لسه</div>${isClient ? '' : `<div><b>${o.done}</b>خلصت</div>`}` : '';
+  if (isMeet) $('pL').innerHTML = EVENTS.map(e => `<li><em>${e.event_date}</em> · ${e.title}${e.note ? ' <em>(' + e.note + ')</em>' : ''}</li>`).join('') || '<li>مفيش مواعيد</li>';
+  else $('pL').innerHTML = o.list.map(t => `<li>${t.c ? '<em>' + t.c + '</em> · ' : ''}${t.t}</li>`).join('') || (isDept ? '<li>مفيش مهام مفتوحة دلوقتي ✔</li>' : '');
   $('orderBox').style.display = isDept ? 'block' : 'none';
-  current = { type: 'dept', id: target }; $('txt').value = ''; $('panel').classList.add('on');
+  current = { type: isClient ? 'client' : 'dept', id: isClient ? R.key : target }; $('txt').value = ''; $('panel').classList.add('on');
 }
 $('fab').onclick = () => { current = { type: 'company', id: 'Company Manager' }; $('pT').textContent = 'أمر عام'; $('pS').textContent = 'لمدير الشركة'; $('pS').style.background = '#6C4B63'; $('pC').innerHTML = ''; $('pL').innerHTML = ''; $('orderBox').style.display = 'block'; $('txt').value = ''; $('panel').classList.add('on'); };
 function closePanel() { $('panel').classList.remove('on'); current = null; }
@@ -456,10 +500,33 @@ $('send').onclick = async () => {
   try {
     const r = await fetch(SB_URL + '/rest/v1/qt_office_orders', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ target_type: current.type, target: current.id, text, priority: 'normal' }) });
     if (!r.ok) throw new Error(r.status);
-    $('txt').value = ''; toast('✔ اتبعت');
+    $('txt').value = ''; toast('✔ اتبعت'); ORD[current.id] = 'new'; updateBadges(); waveRoom(current.id);
   } catch (e) { toast('فشل الإرسال — انسخه للشات'); }
 };
 $('copy').onclick = async () => { const text = $('txt').value.trim(); if (!text || !current) return toast('مفيش نص'); const s = `[أمر لـ ${current.id}] ${text}`; try { await navigator.clipboard.writeText(s); toast('اتنسخ'); } catch { $('txt').select(); document.execCommand('copy'); toast('اتنسخ'); } };
+
+
+// ---------- order status in the office ----------
+let ORD = {}; const badges = {}; const ALLR = ROOMS.concat(CROOMS);
+function roomFor(target) { if (target === 'Secretary') return ROOMS.find(r => r.k === 'reception'); if (target === 'Company Manager') return ROOMS.find(r => r.id === 'Management'); return ALLR.find(r => (r.k === 'client' ? r.key : r.id) === target); }
+const OST = { new: ['📥 تم الاستلام', '#f59e0b'], doing: ['⚙ جاري التنفيذ', '#3b82f6'], done: ['✔ تم', '#22a06b'] };
+function badgeTex(txt, col) { const c = document.createElement('canvas'); c.width = 520; c.height = 120; const x = c.getContext('2d'); x.fillStyle = col; x.beginPath(); x.roundRect(8, 8, 504, 104, 52); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 56px "Segoe UI",Tahoma,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 260, 62); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function updateBadges() {
+  Object.keys(badges).forEach(k => { if (!ORD[k]) { scene.remove(badges[k]); delete badges[k]; } });
+  Object.entries(ORD).forEach(([tg, st]) => { const R = roomFor(tg); if (!R || !OST[st]) return; const k = tg; if (badges[k] && badges[k].userData.st === st) return; if (badges[k]) scene.remove(badges[k]);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(OST[st][0], OST[st][1]), depthTest: false, transparent: true })); sp.scale.set(5.2, 1.2, 1); sp.userData.st = st; sp.renderOrder = 8; sp.position.set(R.cx, (R.label ? R.label.position.y : 4.4) + 1.9, R.label ? R.label.position.z : R.z0); scene.add(sp); badges[k] = sp; });
+}
+function waveRoom(target) { const R = roomFor(target); const c = R && R.mgr; if (!c || c.waveUntil) return; c.prevMode = c.mode; c.mode = 'wave'; c.waveUntil = performance.now() / 1000 + 8; }
+async function pollOrders() {
+  try { const r = await fetch(SB_URL + '/rest/v1/qt_office_orders?select=id,created_at,target,status&order=created_at.desc&limit=60', { headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(5000) }); if (!r.ok) return; const rows = await r.json(); const nm = {}; const now = Date.now();
+    rows.forEach(o => { if (nm[o.target]) return; if (o.status === 'done' && now - new Date(o.created_at) > 12 * 3600e3) return; nm[o.target] = o.status; });
+    Object.entries(nm).forEach(([t, st]) => { if (ORD[t] !== st && st === 'new') waveRoom(t); }); ORD = Object.assign({}, nm); updateBadges(); } catch (e) { }
+}
+pollOrders(); setInterval(pollOrders, 30000);
+
+// ---------- schedule board in meeting room ----------
+(() => { const R = ROOMS.find(r => r.k === 'meeting'); const lines = [{ t: 'المواعيد القادمة', font: 'bold 54px sans-serif', color: '#e8dce4', y: 46 }]; EVENTS.slice(0, 5).forEach((e, i) => { lines.push({ t: e.event_date.slice(5) + '  ' + e.title, font: '40px sans-serif', color: '#ffffff', y: 110 + i * 56 }); });
+  board(R.g, -5.0, 1.75, 0.34, 3.3, 2.4, textTex(lines, 640, 420, '#352731')); })();
 
 // ---------- loop ----------
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -478,4 +545,4 @@ function loop() {
 }
 window.__ready = true; loop();
 setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); }, 400);
-window.__office = { flyTo, openRoom, ROOMS, camera, controls, HOME };
+window.__office = { flyTo, openRoom, ROOMS, CROOMS, THREE, camera, controls, HOME };
