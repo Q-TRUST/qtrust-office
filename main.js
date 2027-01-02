@@ -1,7 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js?v=20270102c';
+import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js?v=20270102d';
 let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
 async function loadLive() {
   const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=id,kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
@@ -316,18 +316,24 @@ ROOMS.forEach(R => {
 
 
 // ---------- client wing ----------
-const CLIENTS = [['El Reyada', 'El Reyada Food & Sweets'], ['Al Kayan', 'Al Kayan Developments'], ['La Vista', 'La Vista Developments'], ['STC', 'STC'], ['Commatecs', 'Commatecs'], ['Strencon', 'Strencon for General Contracting'], ['Generation', 'Generation Chemicals Egypt'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment'], ['Sweety Land', 'Sweety Land'], ['FYR', 'FYR Jewelry'], ['Al Fahd', 'Al Fahd Car Rental'], ['Carbokene', 'Carbokene'], ['Golden Date', 'Golden Date'], ['Dania', 'Dania Contracting (KSA)'], ['Shamina', 'Shamina Group'], ['Saf', 'Saf Company'],
-  ['Facebook', 'Facebook'], ['LinkedIn', 'LinkedIn'], ['YouTube', 'YouTube'], ['Instagram', 'Instagram'], ['Google Business Profile', 'Google Business Profile'], ['q-trust.tech', 'q-trust.tech (Website)'], ['Odoo Partner Page', 'Odoo Partner Page'], ['Q-Trust Modules', 'Q-Trust Modules']];
+const CLIENTS = [
+  ['Al Faraeina (الفراعنة)', 'Al Faraeina', 'A'], ['Al Kayan', 'Al Kayan Developments', 'A'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment', 'A'], ['Carbokene', 'CARBOKENE', 'A'], ['Commatecs', 'Commatecs', 'A'], ['El Reyada', 'El Reyada Food & Sweets', 'A'], ['Generation', 'Generation Chemicals Egypt', 'A'], ['La Vista', 'La Vista Developments', 'A'], ['STC', 'STC', 'A'], ['Strencon', 'Strencon for General Contracting', 'A'], ['Sweety Land', 'Sweety Land', 'A'],
+  ['Dania', 'Dania Contracting (KSA)', 'P'], ['Golden Date', 'Golden Date', 'P'], ['Saf', 'Saf Company', 'P'],
+  ['Shamina', 'Shamina Group', 'U'], ['Agricultural Tractors', 'Agricultural Tractors', 'U'], ['FYR', 'FYR Jewelry', 'U'], ['Al Fahd', 'Al Fahd Car Rental', 'U'],
+  ['Facebook', 'Facebook', 'C'], ['LinkedIn', 'LinkedIn', 'C'], ['YouTube', 'YouTube', 'C'], ['Instagram', 'Instagram', 'C'], ['Google Business Profile', 'Google Business Profile', 'C'], ['q-trust.tech', 'q-trust.tech (Website)', 'C'], ['Odoo Partner Page', 'Odoo Partner Page', 'C'],
+  ['Q-Trust Modules', 'Q-Trust Modules', 'M'], ['Car Rental Module', 'Car Rental Module', 'M']];
+const GRP = { A: { t: 'ACTIVE CLIENTS · عملاء فعليين', row: 0, dd: 'Technical & Developer', tag: '', hue: null }, P: { t: 'PROSPECTS · عملاء محتملين (Sales)', row: 2, dd: 'Sales', tag: ' · عميل محتمل', hue: 0.1 }, U: { t: 'UNDECIDED · قيد القرار', row: 3, dd: 'Sales', tag: ' · قيد القرار', hue: 0.6 }, C: { t: 'CHANNELS · القنوات', row: 4, dd: 'Marketing', tag: ' · قناة', hue: 0.78 }, M: { t: 'PRODUCTS · منتجات', row: 5, dd: 'Technical & Developer', tag: ' · منتج', hue: 0.5 } };
+const gcount = {};
 function cstat(key) { const o = { working: 0, waiting: 0, pending: 0, list: [] }; OPEN.forEach(([d, st, p, c, t, id]) => { if (c === key) { if (st === 'working') o.working++; else if (st === 'waiting') o.waiting++; else o.pending++; o.list.push({ s: st, p, c: d, t, id }); } }); return o; }
-box(86, 1, 38, M(0x2f2630), 0, -0.55, 45, scene);
-const wfl = new THREE.Mesh(new THREE.PlaneGeometry(82, 36), M(0xe8e0e6, { roughness: 0.95 })); wfl.rotation.x = -Math.PI / 2; wfl.position.set(0, 0.01, 45); wfl.receiveShadow = true; scene.add(wfl);
-[['CLIENTS · العملاء', 28.5, 0], ['CHANNELS · القنوات', 28.5, 0]].slice(0, 1).forEach(([t, z]) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), new THREE.MeshBasicMaterial({ map: textTex([{ t, font: 'bold 90px sans-serif', color: '#6C4B63', y: 70 }], 1000, 110, null), transparent: true })); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.06, z); scene.add(d); });
+box(86, 1, 86, M(0x2f2630), 0, -0.55, 69, scene);
+const wfl = new THREE.Mesh(new THREE.PlaneGeometry(82, 84), M(0xe8e0e6, { roughness: 0.95 })); wfl.rotation.x = -Math.PI / 2; wfl.position.set(0, 0.01, 69); wfl.receiveShadow = true; scene.add(wfl);
+Object.values(GRP).forEach(G => { const c = document.createElement('canvas'); c.width = 1400; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#6C4B63'; x.font = 'bold 70px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(G.t, 10, 60); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const d = new THREE.Mesh(new THREE.PlaneGeometry(35, 3), new THREE.MeshBasicMaterial({ map: t, transparent: true })); d.rotation.x = -Math.PI / 2; d.position.set(-22, 0.06, 34 + G.row * 13 - 2.3); scene.add(d); });
 const CROOMS = [];
-CLIENTS.forEach(([key, label], i) => {
-  const col = i % 8, row = Math.floor(i / 8), W = 10, D = 9; const x0 = -40 + col * W, z0 = 31 + row * 10;
+CLIENTS.forEach(([key, label, gk], i) => {
+  const G = GRP[gk]; const gi = gcount[gk] = (gcount[gk] ?? -1) + 1; const col = gi % 8, row = G.row + Math.floor(gi / 8), W = 10, D = 9; const x0 = -40 + col * W, z0 = 34 + row * 13;
   const cs = cstat(key); const st = cs.waiting ? 'waiting' : cs.working ? 'working' : cs.pending ? 'pending' : 'done';
-  const acc = new THREE.Color().setHSL((i * 0.137 + 0.05) % 1, 0.5, 0.5).getHex();
-  const R = { id: label, key, k: 'client', x0, x1: x0 + W, z0, z1: z0 + D, cx: x0 + W / 2, w: W, d: D, cs, st, acc, ch: i >= 16 };
+  const acc = new THREE.Color().setHSL(G.hue === null ? (i * 0.137 + 0.05) % 1 : G.hue, G.hue === null ? 0.5 : (gk === 'U' ? 0.08 : 0.55), 0.5).getHex();
+  const R = { id: label, key, k: 'client', x0, x1: x0 + W, z0, z1: z0 + D, cx: x0 + W / 2, w: W, d: D, cs, st, acc, gk, dd: G.dd, tag: G.tag };
   const g = new THREE.Group(); g.position.set(R.cx, 0, z0); scene.add(g); R.g = g;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.3), M(new THREE.Color(acc).lerp(new THREE.Color(0xffffff), 0.7).getHex(), { roughness: 0.9 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.04, D / 2); fl.receiveShadow = true; g.add(fl); fl.userData.room = R; pickables.push(fl);
   const wc = new THREE.Color(acc).lerp(new THREE.Color(0xffffff), 0.6).getHex();
@@ -337,14 +343,14 @@ CLIENTS.forEach(([key, label], i) => {
   desk(g, -1.6, 3.2, 1.8); monitor(g, -1.6, 0.83, 3.45, acc); chair(g, -1.6, 2.3, 0, acc); plant(g, 3.8, 1.3, 0.9);
   cs.list.slice(0, 8).forEach((t, k) => box(0.34, 0.04, 0.24, M(SCOL[t.s === 'working' ? 'working' : t.s === 'waiting' ? 'waiting' : 'pending']), -0.5 + (k % 2) * 0.1, 0.86 + k * 0.05, 3.1, g));
   if (st !== 'done') { const c = addChar(acc, i + 40, false); c.static = true; c.root.position.set(R.cx - 1.6, 0, z0 + 2.3); if (st === 'working') c.mode = 'type'; else if (st === 'pending') c.mode = 'sit'; else { c.mode = 'wave'; c.root.position.x += 1.4; bubble(c, '!', '#f59e0b'); } R.mgr = c; }
-  R.label = labelSprite(R, st); R.label.scale.set(mobile ? 9.4 : 7.6, mobile ? 2.9 : 2.4, 1); R.label.position.set(R.cx, 3.7, z0 + 1); scene.add(R.label); R.label.userData.room = R; pickables.push(R.label);
+  R.label = labelSprite(R, st); R.label.scale.set(mobile ? 9.4 : 7.6, mobile ? 2.9 : 2.4, 1); R.label.position.set(R.cx, 3.7, z0 + 1); if (gk === 'P') { box(3.2, 0.5, 0.06, M(0xe0a030, { emissive: 0xe0a030, emissiveIntensity: 0.4 }), 0, 1.0, 0.3, g); } scene.add(R.label); R.label.userData.room = R; pickables.push(R.label);
   CROOMS.push(R);
 });
 
 // ---------- outdoors + decor + motion ----------
 const city = new THREE.Group(); scene.add(city);
 for (let i = 0; i < 26; i++) { const bw = 3 + Math.random() * 4, bh = 5 + Math.random() * 12; const b = box(bw, bh, bw, M(new THREE.Color().setHSL(0.72 + Math.random() * 0.05, 0.12, 0.72 + Math.random() * 0.1).getHex()), -62 + i * 4.8, bh / 2 - 1, -56 - Math.random() * 12, city); b.castShadow = false; }
-for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 68 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
+for (let i = 0; i < 14; i++) { const tx = -60 + i * 9 + Math.random() * 3, tz = 112 + Math.random() * 6; cyl(0.25, 0.3, 1.6, M(0x7a5a3a), tx, 0.8, tz, city, 6); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), M(0x4aa56b)); l.position.set(tx, 2.8, tz); l.castShadow = true; city.add(l); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xdfe7dc, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.08; ground.receiveShadow = true; scene.add(ground);
 const clouds = []; for (let i = 0; i < 7; i++) { const c = new THREE.Group(); for (let k = 0; k < 4; k++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + Math.random() * 2, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); p.position.set(k * 3 - 4, Math.random(), Math.random() * 2); c.add(p); } c.position.set(-90 + i * 30, 48 + Math.random() * 10, -30 - Math.random() * 40); scene.add(c); clouds.push(c); }
 const clockHands = [];
@@ -376,8 +382,8 @@ function audioTick(now) { if (!soundOn) return;
 // ---------- quick room chips ----------
 const chipBox = $('chips');
 function addChip(txt, fn) { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; b.style.background = '#6C4B63'; b.style.color = '#fff'; chipBox.appendChild(b); }
-addChip('العملاء', () => { closePanel(); $('home').style.display = 'block'; flyTo(new THREE.Vector3(0, mobile ? 110 : 62, mobile ? 100 : 74), new THREE.Vector3(0, 0, 40)); });
-addChip('القنوات', () => { closePanel(); $('home').style.display = 'block'; flyTo(new THREE.Vector3(0, mobile ? 80 : 40, mobile ? 90 : 78), new THREE.Vector3(0, 0, 55)); });
+const gz = g => 34 + GRP[g].row * 13 + 4;
+[['العملاء', 'A', 6], ['المحتملين', 'P', 0], ['قيد القرار', 'U', 0], ['القنوات', 'C', 0], ['المنتجات', 'M', 0]].forEach(([t, g, off]) => addChip(t, () => { closePanel(); $('home').style.display = 'block'; const z = gz(g) + off; flyTo(new THREE.Vector3(0, mobile ? 70 : 40, z + (mobile ? 62 : 44)), new THREE.Vector3(0, 0, z)); }));
 addChip('المواعيد', () => openRoom(ROOMS.find(r => r.k === 'meeting')));
 ROOMS.forEach(R => { const b = document.createElement('button'); const st = R.k === 'dept' ? R.st : null; b.innerHTML = (st ? '<i style="background:#' + SCOL[st].toString(16).padStart(6, '0') + '"></i>' : '') + R.id; b.onclick = () => openRoom(R); chipBox.appendChild(b); });
 
@@ -471,12 +477,12 @@ function openRoom(R) {
   $('pT').textContent = R.k === 'reception' ? 'Reception · Secretary' : R.id;
   const o = isClient ? R.cs : (stat[target] || { working: 0, waiting: 0, pending: 0, done: 0, list: [] });
   const st = isClient ? R.st : isDept ? stateOf(target) : 'done';
-  const chip = $('pS'); chip.textContent = isDept ? SAR[st] : (isMeet ? 'المواعيد القادمة' : 'البوفيه'); chip.style.background = '#' + SCOL[isDept ? st : 'pending'].toString(16).padStart(6, '0');
+  const chip = $('pS'); chip.textContent = isDept ? SAR[st] + (isClient ? R.tag : '') : (isMeet ? 'المواعيد القادمة' : 'البوفيه'); chip.style.background = '#' + SCOL[isDept ? st : 'pending'].toString(16).padStart(6, '0');
   $('pC').innerHTML = isDept ? `<div><b>${o.waiting}</b>مستني قرارك</div><div><b>${o.working}</b>شغال</div><div><b>${o.pending}</b>لسه</div>${isClient ? '' : `<div><b>${o.done}</b>خلصت</div>`}` : '';
   if (isMeet) $('pL').innerHTML = EVENTS.map(e => `<li><em>${e.event_date}</em> · ${e.title}${e.note ? ' <em>(' + e.note + ')</em>' : ''}</li>`).join('') || '<li>مفيش مواعيد</li>';
   else $('pL').innerHTML = o.list.map(t => `<li>${t.c ? '<em>' + t.c + '</em> · ' : ''}<span class="tt">${t.t}</span>${t.id && isDept ? `<div class="act" data-id="${t.id}" data-t="${t.t.replace(/"/g, '&quot;')}"><button data-a="close" title="قفل">✔</button><button data-a="working" title="شغال">▶</button><button data-a="waiting" title="مستني قرارك">⏳</button><button data-a="notstarted" title="لسه">○</button><button data-a="edit" title="تعديل">✎</button></div>` : ''}</li>`).join('') || (isDept ? '<li>مفيش مهام مفتوحة دلوقتي ✔</li>' : '');
   $('addBox').style.display = isDept ? 'flex' : 'none'; $('nd').style.display = isClient ? 'block' : 'none';
-  if (isClient) $('nd').value = R.ch ? (R.key === 'q-trust.tech' ? 'Web' : 'Marketing') : 'Technical & Developer'; $('nt').value = '';
+  if (isClient) $('nd').value = R.key === 'q-trust.tech' ? 'Web' : R.dd; $('nt').value = '';
   $('orderBox').style.display = isDept ? 'block' : 'none';
   current = { type: isClient ? 'client' : 'dept', id: isClient ? R.key : target, rk: (isClient ? 'c:' : 'r:') + (isClient ? R.key : R.id), dept: isClient ? null : target }; $('txt').value = ''; $('panel').classList.add('on');
 }
