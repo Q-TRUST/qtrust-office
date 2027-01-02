@@ -4,7 +4,7 @@ import { RoomEnvironment } from './RoomEnvironment.js';
 import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js';
 let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
 async function loadLive() {
-  const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
+  const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=id,kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw 0; let rows = await r.json(); if (!rows.length) throw 0; const mx = rows.reduce((m, x) => x.synced_at > m ? x.synced_at : m, ''); rows = rows.filter(x => x.synced_at === mx);
   return rows;
 }
@@ -13,7 +13,7 @@ let EVENTS = [{ event_date: '2027-01-12', title: 'خطة لينكد إن الج�
 try { const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_events?select=event_date,title,dept,note&order=event_date.asc', { headers: SBH, signal: AbortSignal.timeout(5000) }); if (r.ok) { const e = await r.json(); if (e.length) EVENTS = e; } } catch (e) { }
 try {
   const rows = await loadLive();
-  OPEN = rows.filter(x => x.kind === 'open').map(x => [x.dept, x.status, x.priority, x.client, x.title]);
+  OPEN = rows.filter(x => x.kind === 'open').map(x => [x.dept, x.status, x.priority, x.client, x.title, x.id]);
   DONE = {}; rows.filter(x => x.kind === 'done').forEach(x => DONE[x.dept] = x.n);
   const d = new Date(rows[0].synced_at);
   SNAP = d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); LIVE_SIG = JSON.stringify(rows.map(x => [x.kind, x.dept, x.status, x.title, x.n]));
@@ -106,7 +106,7 @@ const ROOMS = [
 ];
 const stat = {};
 DEPTS.forEach(d => stat[d] = { working: 0, waiting: 0, pending: 0, done: DONE[d] || 0, list: [] });
-OPEN.forEach(([d, s, p, c, t]) => { const o = stat[d]; if (s === 'working') o.working++; else if (s === 'waiting') o.waiting++; else o.pending++; o.list.push({ s, p, c, t }); });
+OPEN.forEach(([d, s, p, c, t, id]) => { const o = stat[d]; if (!o) return; if (s === 'working') o.working++; else if (s === 'waiting') o.waiting++; else o.pending++; o.list.push({ s, p, c, t, id }); });
 function stateOf(d) { const o = stat[d]; if (!o) return 'done'; return o.waiting ? 'waiting' : o.working ? 'working' : o.pending ? 'pending' : 'done'; }
 const SCOL = { waiting: 0xf59e0b, working: 0x3b82f6, pending: 0x94a3b8, done: 0x22a06b };
 const SAR = { waiting: 'مستني قرارك', working: 'شغال', pending: 'مهام مفتوحة', done: 'خلصان' };
@@ -318,7 +318,7 @@ ROOMS.forEach(R => {
 // ---------- client wing ----------
 const CLIENTS = [['El Reyada', 'El Reyada Food & Sweets'], ['Al Kayan', 'Al Kayan Developments'], ['La Vista', 'La Vista Developments'], ['STC', 'STC'], ['Commatecs', 'Commatecs'], ['Strencon', 'Strencon for General Contracting'], ['Generation', 'Generation Chemicals Egypt'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment'], ['Sweety Land', 'Sweety Land'], ['FYR', 'FYR Jewelry'], ['Al Fahd', 'Al Fahd Car Rental'], ['Carbokene', 'Carbokene'], ['Golden Date', 'Golden Date'], ['Dania', 'Dania Contracting (KSA)'], ['Shamina', 'Shamina Group'], ['Saf', 'Saf Company'],
   ['Facebook', 'Facebook'], ['LinkedIn', 'LinkedIn'], ['YouTube', 'YouTube'], ['Instagram', 'Instagram'], ['Google Business Profile', 'Google Business Profile'], ['q-trust.tech', 'q-trust.tech (Website)'], ['Odoo Partner Page', 'Odoo Partner Page'], ['Q-Trust Modules', 'Q-Trust Modules']];
-function cstat(key) { const o = { working: 0, waiting: 0, pending: 0, list: [] }; OPEN.forEach(([d, st, p, c, t]) => { if (c === key) { if (st === 'working') o.working++; else if (st === 'waiting') o.waiting++; else o.pending++; o.list.push({ s: st, p, c: d, t }); } }); return o; }
+function cstat(key) { const o = { working: 0, waiting: 0, pending: 0, list: [] }; OPEN.forEach(([d, st, p, c, t, id]) => { if (c === key) { if (st === 'working') o.working++; else if (st === 'waiting') o.waiting++; else o.pending++; o.list.push({ s: st, p, c: d, t, id }); } }); return o; }
 box(86, 1, 38, M(0x2f2630), 0, -0.55, 45, scene);
 const wfl = new THREE.Mesh(new THREE.PlaneGeometry(82, 36), M(0xe8e0e6, { roughness: 0.95 })); wfl.rotation.x = -Math.PI / 2; wfl.position.set(0, 0.01, 45); wfl.receiveShadow = true; scene.add(wfl);
 [['CLIENTS · العملاء', 28.5, 0], ['CHANNELS · القنوات', 28.5, 0]].slice(0, 1).forEach(([t, z]) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), new THREE.MeshBasicMaterial({ map: textTex([{ t, font: 'bold 90px sans-serif', color: '#6C4B63', y: 70 }], 1000, 110, null), transparent: true })); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.06, z); scene.add(d); });
@@ -474,11 +474,13 @@ function openRoom(R) {
   const chip = $('pS'); chip.textContent = isDept ? SAR[st] : (isMeet ? 'المواعيد القادمة' : 'البوفيه'); chip.style.background = '#' + SCOL[isDept ? st : 'pending'].toString(16).padStart(6, '0');
   $('pC').innerHTML = isDept ? `<div><b>${o.waiting}</b>مستني قرارك</div><div><b>${o.working}</b>شغال</div><div><b>${o.pending}</b>لسه</div>${isClient ? '' : `<div><b>${o.done}</b>خلصت</div>`}` : '';
   if (isMeet) $('pL').innerHTML = EVENTS.map(e => `<li><em>${e.event_date}</em> · ${e.title}${e.note ? ' <em>(' + e.note + ')</em>' : ''}</li>`).join('') || '<li>مفيش مواعيد</li>';
-  else $('pL').innerHTML = o.list.map(t => `<li>${t.c ? '<em>' + t.c + '</em> · ' : ''}${t.t}</li>`).join('') || (isDept ? '<li>مفيش مهام مفتوحة دلوقتي ✔</li>' : '');
+  else $('pL').innerHTML = o.list.map(t => `<li>${t.c ? '<em>' + t.c + '</em> · ' : ''}<span class="tt">${t.t}</span>${t.id && isDept ? `<div class="act" data-id="${t.id}" data-t="${t.t.replace(/"/g, '&quot;')}"><button data-a="close" title="قفل">✔</button><button data-a="working" title="شغال">▶</button><button data-a="waiting" title="مستني قرارك">⏳</button><button data-a="notstarted" title="لسه">○</button><button data-a="edit" title="تعديل">✎</button></div>` : ''}</li>`).join('') || (isDept ? '<li>مفيش مهام مفتوحة دلوقتي ✔</li>' : '');
+  $('addBox').style.display = isDept ? 'flex' : 'none'; $('nd').style.display = isClient ? 'block' : 'none';
+  if (isClient) $('nd').value = R.ch ? (R.key === 'q-trust.tech' ? 'Web' : 'Marketing') : 'Technical & Developer'; $('nt').value = '';
   $('orderBox').style.display = isDept ? 'block' : 'none';
-  current = { type: isClient ? 'client' : 'dept', id: isClient ? R.key : target }; $('txt').value = ''; $('panel').classList.add('on');
+  current = { type: isClient ? 'client' : 'dept', id: isClient ? R.key : target, rk: (isClient ? 'c:' : 'r:') + (isClient ? R.key : R.id), dept: isClient ? null : target }; $('txt').value = ''; $('panel').classList.add('on');
 }
-$('fab').onclick = () => { current = { type: 'company', id: 'Company Manager' }; $('pT').textContent = 'أمر عام'; $('pS').textContent = 'لمدير الشركة'; $('pS').style.background = '#6C4B63'; $('pC').innerHTML = ''; $('pL').innerHTML = ''; $('orderBox').style.display = 'block'; $('txt').value = ''; $('panel').classList.add('on'); };
+$('fab').onclick = () => { current = { type: 'company', id: 'Company Manager' }; $('pT').textContent = 'أمر عام'; $('pS').textContent = 'لمدير الشركة'; $('pS').style.background = '#6C4B63'; $('pC').innerHTML = ''; $('pL').innerHTML = ''; $('orderBox').style.display = 'block'; $('addBox').style.display = 'none'; $('txt').value = ''; $('panel').classList.add('on'); };
 function closePanel() { $('panel').classList.remove('on'); current = null; }
 $('close').onclick = closePanel;
 $('home').onclick = () => { closePanel(); flyTo(HOME.pos.clone(), HOME.tgt.clone()); $('home').style.display = 'none'; };
@@ -527,6 +529,27 @@ pollOrders(); setInterval(pollOrders, 30000);
 // ---------- schedule board in meeting room ----------
 (() => { const R = ROOMS.find(r => r.k === 'meeting'); const lines = [{ t: 'المواعيد القادمة', font: 'bold 54px sans-serif', color: '#e8dce4', y: 46 }]; EVENTS.slice(0, 5).forEach((e, i) => { lines.push({ t: e.event_date.slice(5) + '  ' + e.title, font: '40px sans-serif', color: '#ffffff', y: 110 + i * 56 }); });
   board(R.g, -5.0, 1.75, 0.34, 3.3, 2.4, textTex(lines, 640, 420, '#352731')); })();
+
+
+// ---------- task writes (passcode) ----------
+function getPass() { let p = localStorage.getItem('qt_pass'); if (!p) { p = prompt('الباسورد بتاع المكتب:'); if (p) localStorage.setItem('qt_pass', p.trim()); } return p; }
+async function taskOp(body) {
+  const pass = getPass(); if (!pass) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/qt_office_op', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_pass: pass, ...body }) });
+    const j = await r.json();
+    if (j && j.ok) { toast('✔ اتسجّل — بيتحدث في Notion'); fetch(SB_URL + '/functions/v1/office-sync', { method: 'POST', headers: { apikey: SB_KEY } }).catch(() => { }); setTimeout(() => { location.hash = 'r=' + encodeURIComponent(current ? current.rk : ''); location.reload(); }, 900); }
+    else { if (j && j.error === 'bad_pass') { localStorage.removeItem('qt_pass'); toast('الباسورد غلط'); } else toast('فشل: ' + ((j && (j.error || j.message)) || r.status)); }
+  } catch (e) { toast('فشل الاتصال'); }
+}
+$('pL').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return; const box = b.parentElement; const id = +box.dataset.id; const a = b.dataset.a;
+  if (a === 'edit') { const nt = prompt('عدّل نص المهمة:', box.dataset.t); if (nt && nt.trim() && nt !== box.dataset.t) taskOp({ p_op: 'edit', p_id: id, p_title: nt.trim() }); return; }
+  if (a === 'close') { if (!confirm('قفل المهمة دي؟')) return; taskOp({ p_op: 'close', p_id: id }); return; }
+  taskOp({ p_op: 'status', p_id: id, p_status: a });
+});
+$('na').onclick = () => { const t = $('nt').value.trim(); if (!t || !current || current.type === 'company') return toast('اكتب المهمة الأول'); const client = current.type === 'client' ? current.id : ''; const dept = current.type === 'client' ? $('nd').value : current.id === 'Company Manager' ? 'Management' : current.dept; taskOp({ p_op: 'add', p_dept: dept, p_client: client, p_title: t, p_priority: $('np').value }); };
+(() => { const m = location.hash.match(/r=([^&]+)/); if (!m) return; const k = decodeURIComponent(m[1]); const R = k.startsWith('c:') ? CROOMS.find(r => r.key === k.slice(2)) : ROOMS.find(r => r.id === k.slice(2)); history.replaceState(null, '', location.pathname); if (R) setTimeout(() => openRoom(R), 600); })();
 
 // ---------- loop ----------
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
