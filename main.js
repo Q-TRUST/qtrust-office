@@ -551,6 +551,7 @@ $('pL').addEventListener('click', e => {
 $('na').onclick = () => { const t = $('nt').value.trim(); if (!t || !current || current.type === 'company') return toast('اكتب المهمة الأول'); const client = current.type === 'client' ? current.id : ''; const dept = current.type === 'client' ? $('nd').value : current.id === 'Company Manager' ? 'Management' : current.dept; taskOp({ p_op: 'add', p_dept: dept, p_client: client, p_title: t, p_priority: $('np').value }); };
 (() => { const m = location.hash.match(/r=([^&]+)/); if (!m) return; const k = decodeURIComponent(m[1]); const R = k.startsWith('c:') ? CROOMS.find(r => r.key === k.slice(2)) : ROOMS.find(r => r.id === k.slice(2)); history.replaceState(null, '', location.pathname); if (R) setTimeout(() => openRoom(R), 600); })();
 
+$('rf').onclick = async () => { const b = $('rf'); b.disabled = true; b.textContent = '⏳ بيحدّث…'; try { await fetch(SB_URL + '/functions/v1/office-sync', { method: 'POST', headers: { apikey: SB_KEY }, signal: AbortSignal.timeout(20000) }); } catch (e) { } if (current && current.rk) location.hash = 'r=' + encodeURIComponent(current.rk); location.reload(); };
 // ---------- loop ----------
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const clock = new THREE.Clock();
