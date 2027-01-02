@@ -1,7 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js';
+import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js?v=20270102b';
 let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
 async function loadLive() {
   const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=id,kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
