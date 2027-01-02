@@ -1,7 +1,7 @@
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js?v=20270102d';
+import { OPEN as OPEN0, DONE as DONE0, DEPTS, SNAPSHOT_DATE } from './tasks.js?v=20270102e';
 let OPEN = OPEN0, DONE = DONE0, SNAP = SNAPSHOT_DATE + ' (احتياطي)', LIVE_SIG = '';
 async function loadLive() {
   const r = await fetch('https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/qt_office_tasks?select=id,kind,dept,status,priority,client,title,n,synced_at', { headers: { apikey: 'sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m' }, signal: AbortSignal.timeout(5000) });
@@ -317,12 +317,12 @@ ROOMS.forEach(R => {
 
 // ---------- client wing ----------
 const CLIENTS = [
-  ['Al Faraeina (الفراعنة)', 'Al Faraeina', 'A'], ['Al Kayan', 'Al Kayan Developments', 'A'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment', 'A'], ['Carbokene', 'CARBOKENE', 'A'], ['Commatecs', 'Commatecs', 'A'], ['El Reyada', 'El Reyada Food & Sweets', 'A'], ['Generation', 'Generation Chemicals Egypt', 'A'], ['La Vista', 'La Vista Developments', 'A'], ['STC', 'STC', 'A'], ['Strencon', 'Strencon for General Contracting', 'A'], ['Sweety Land', 'Sweety Land', 'A'],
-  ['Dania', 'Dania Contracting (KSA)', 'P'], ['Golden Date', 'Golden Date', 'P'], ['Saf', 'Saf Company', 'P'],
-  ['Shamina', 'Shamina Group', 'U'], ['Agricultural Tractors', 'Agricultural Tractors', 'U'], ['FYR', 'FYR Jewelry', 'U'], ['Al Fahd', 'Al Fahd Car Rental', 'U'],
+  ['Al Faraeina (الفراعنة)', 'Al Faraeina', 'A'], ['Al Kayan', 'Al Kayan Developments', 'A'], ['Bab Al Rashid', 'Bab Al Rashid Recruitment', 'A'], ['Carbokene', 'CARBOKENE', 'A'], ['Commatecs', 'Commatecs', 'A'], ['El Reyada', 'El Reyada Food & Sweets', 'A'], ['Generation', 'Generation Chemicals Egypt', 'A'], ['La Vista', 'La Vista Developments', 'A'], ['STC', 'STC', 'A'], ['Strencon', 'Strencon for General Contracting', 'A'], ['Sweety Land', 'Sweety Land', 'A'], ['FYR', 'FYR Jewelry', 'A'], ['Al Fahd', 'Al Fahd Car Rental', 'A'],
+  ['Dania', 'Dania Contracting (KSA)', 'P'], ['Golden Date', 'Golden Date', 'P'], ['Saf', 'Saf Company', 'P'], ['Shamina', 'Shamina Group', 'P'],
+  
   ['Facebook', 'Facebook', 'C'], ['LinkedIn', 'LinkedIn', 'C'], ['YouTube', 'YouTube', 'C'], ['Instagram', 'Instagram', 'C'], ['Google Business Profile', 'Google Business Profile', 'C'], ['q-trust.tech', 'q-trust.tech (Website)', 'C'], ['Odoo Partner Page', 'Odoo Partner Page', 'C'],
   ['Q-Trust Modules', 'Q-Trust Modules', 'M'], ['Car Rental Module', 'Car Rental Module', 'M']];
-const GRP = { A: { t: 'ACTIVE CLIENTS · عملاء فعليين', row: 0, dd: 'Technical & Developer', tag: '', hue: null }, P: { t: 'PROSPECTS · عملاء محتملين (Sales)', row: 2, dd: 'Sales', tag: ' · عميل محتمل', hue: 0.1 }, U: { t: 'UNDECIDED · قيد القرار', row: 3, dd: 'Sales', tag: ' · قيد القرار', hue: 0.6 }, C: { t: 'CHANNELS · القنوات', row: 4, dd: 'Marketing', tag: ' · قناة', hue: 0.78 }, M: { t: 'PRODUCTS · منتجات', row: 5, dd: 'Technical & Developer', tag: ' · منتج', hue: 0.5 } };
+const GRP = { A: { t: 'ACTIVE CLIENTS · عملاء فعليين', row: 0, dd: 'Technical & Developer', tag: '', hue: null }, P: { t: 'PROSPECTS · عملاء محتملين (Sales)', row: 2, dd: 'Sales', tag: ' · عميل محتمل', hue: 0.1 }, C: { t: 'CHANNELS · القنوات', row: 3, dd: 'Marketing', tag: ' · قناة', hue: 0.78 }, M: { t: 'PRODUCTS · منتجات', row: 4, dd: 'Technical & Developer', tag: ' · منتج', hue: 0.5 } };
 const gcount = {};
 function cstat(key) { const o = { working: 0, waiting: 0, pending: 0, list: [] }; OPEN.forEach(([d, st, p, c, t, id]) => { if (c === key) { if (st === 'working') o.working++; else if (st === 'waiting') o.waiting++; else o.pending++; o.list.push({ s: st, p, c: d, t, id }); } }); return o; }
 box(86, 1, 86, M(0x2f2630), 0, -0.55, 69, scene);
@@ -383,7 +383,7 @@ function audioTick(now) { if (!soundOn) return;
 const chipBox = $('chips');
 function addChip(txt, fn) { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; b.style.background = '#6C4B63'; b.style.color = '#fff'; chipBox.appendChild(b); }
 const gz = g => 34 + GRP[g].row * 13 + 4;
-[['العملاء', 'A', 6], ['المحتملين', 'P', 0], ['قيد القرار', 'U', 0], ['القنوات', 'C', 0], ['المنتجات', 'M', 0]].forEach(([t, g, off]) => addChip(t, () => { closePanel(); $('home').style.display = 'block'; const z = gz(g) + off; flyTo(new THREE.Vector3(0, mobile ? 70 : 40, z + (mobile ? 62 : 44)), new THREE.Vector3(0, 0, z)); }));
+[['العملاء', 'A', 6], ['المحتملين', 'P', 0], ['القنوات', 'C', 0], ['المنتجات', 'M', 0]].forEach(([t, g, off]) => addChip(t, () => { closePanel(); $('home').style.display = 'block'; const z = gz(g) + off; flyTo(new THREE.Vector3(0, mobile ? 70 : 40, z + (mobile ? 62 : 44)), new THREE.Vector3(0, 0, z)); }));
 addChip('المواعيد', () => openRoom(ROOMS.find(r => r.k === 'meeting')));
 ROOMS.forEach(R => { const b = document.createElement('button'); const st = R.k === 'dept' ? R.st : null; b.innerHTML = (st ? '<i style="background:#' + SCOL[st].toString(16).padStart(6, '0') + '"></i>' : '') + R.id; b.onclick = () => openRoom(R); chipBox.appendChild(b); });
 
